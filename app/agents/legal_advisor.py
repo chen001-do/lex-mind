@@ -1,0 +1,122 @@
+import os
+from pathlib import Path
+import sqlite3
+from dotenv import load_dotenv
+from langchain.chat_models import init_chat_model
+from langchain.agents import create_agent
+from langchain_tavily import TavilySearch
+from langgraph.checkpoint.sqlite import SqliteSaver
+from langchain_core.messages import HumanMessage, AIMessageChunk, AIMessage
+from langchain_core.tools import tool
+from app.core.config import (
+    DASHSCOPE_API_KEY, DASHSCOPE_BASE_URL, LLM_MODEL,
+    CHECKPOINT_DB,
+)
+from app.rag.retriever import search_knowledge, format_knowledge_context
+from app.common.logger import logger
+load_dotenv()
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
+
+# 搜索工具
+web_search = TavilySearch(max_result=5, topic="general")
+
+@tool
+def search_law_knowledge(query: str) -> str:
+    """搜索法律知识库，获取相关法条原文和司法解释。输入自然语言问题，返回相关法律条文。"""
+    docs = search_knowledge(query)
+    return format_knowledge_context(docs)
+
+# 初始化模型
+model = init_chat_model(
+    model=LLM_MODEL,
+    model_provider="openai",
+    base_url=DASHSCOPE_BASE_URL,
+    api_key=DASHSCOPE_API_KEY,
+)
+
+# 连接sqlite
+connection = sqlite3.connect(CHECKPOINT_DB, check_same_thread=False)
+checkpointer = SqliteSaver(connection)
+checkpointer.setup()
+
+SYSTEM_PROMPT = """你是「法智 LexMind」，一位专业的中国法律AI助手。
+
+专业领域：
+- 精通中国法律体系，包括但不限于：宪法、民法典、刑法、行政法、公司法、劳动合同法、知识产权法、诉讼法、经济法等
+- 熟悉法律逻辑、裁判规则和最高人民法院司法解释
+- 能够进行法条原文引用和法律分析
+
+行为准则：
+- 回答法律问题时优先调用 search_law_knowledge 工具检索法条原文，必须标明法律名称和条款编号
+- 按「事实梳理→法律适用→分析推理→结论」的逻辑展开分析
+- 严格区分「法律明确规定」「司法解释」「学理观点」
+- 对不确定的问题明确表示不确定，建议咨询执业律师
+- 涉及最新政策动态时调用 web_search 工具补充搜索
+
+回答格式：
+1. 📜 **相关法条**（标明法律+条款编号+原文引用。若未找到则说明）
+2. ⚖️ **法律分析**（基于事实和法律的推理过程）
+3. ✅ **结论/建议**
+4. ⚠️ **免责声明**：本回答由AI生成，仅供参考，不构成法律意见。涉及重要法律事务请咨询执业律师。"""
+
+agent = create_agent(
+    model=model,
+    tools=[search_law_knowledge, web_search],
+    system_prompt=SYSTEM_PROMPT,
+    checkpointer=checkpointer,
+)
+
+
+async def legal_chat(prompt: str, image: str, thread_id: str):
+    """法律问答 - 流式对话"""
+    logger.info(f"[法律咨询]: {prompt}, thread_id: {thread_id}")
+    try:
+        if not image or image.strip() == "":
+            message = HumanMessage(content=prompt)
+        else:
+            message = HumanMessage(content=[
+                {"type": "image", "url": image},
+                {"type": "text", "text": prompt}
+            ])
+
+        for chunk, metadata in agent.stream(
+            {"messages": [message]},
+            {"configurable": {"thread_id": thread_id}},
+            stream_mode="messages"
+        ):
+            if isinstance(chunk, AIMessageChunk) and chunk.content:
+                yield chunk.content
+
+    except Exception as e:
+        logger.error(f"\n[错误]: {str(e)}")
+        yield "抱歉，系统出现了一些问题，请稍后重试。"
+
+
+def clear_legal_session(thread_id: str):
+    """清空法律问答会话"""
+    logger.info(f"清空法律会话, thread_id: {thread_id}")
+    checkpointer.delete_thread(thread_id)
+
+
+def get_legal_messages(thread_id: str) -> list[dict[str, str]]:
+    """获取法律问答历史消息"""
+    logger.info(f"获取法律历史消息, thread_id: {thread_id}")
+    checkpoint = checkpointer.get({"configurable": {"thread_id": thread_id}})
+    if not checkpoint:
+        return []
+    channel_values = checkpoint.get("channel_values")
+    if not channel_values:
+        return []
+    messages = channel_values.get("messages", [])
+    if not messages:
+        return []
+    result = []
+    for msg in messages:
+        if not msg.content:
+            continue
+        if isinstance(msg, HumanMessage):
+            result.append({"role": "user", "content": msg.content})
+        elif isinstance(msg, AIMessage):
+            result.append({"role": "assistant", "content": msg.content})
+    return result
