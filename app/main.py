@@ -3,17 +3,16 @@ import os
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
-from app.api.v1 import chat
-from app.api.v1 import oss
+from app.api.v1 import chat, oss, knowledge, document
 from app.common.logger import setup_logging
 
 # 初始化日志配置
 setup_logging()
 
 app = FastAPI(
-    title="陈国栋 AI 助手 API",
-    description="陈国栋的个人AI助手服务",
-    version="0.1.0"
+    title="法智 LexMind - 法律AI助手",
+    description="专业的中国法律AI助手，集成RAG知识库和文档分析",
+    version="0.2.0"
 )
 
 # 1. 配置跨域资源共享 (CORS)
@@ -27,8 +26,10 @@ app.add_middleware(
 )
 
 # 2.挂载路由
-app.include_router(chat.router, prefix="/api/v1", tags=["对话"])
-app.include_router(oss.router, prefix="/api/v1", tags=["申请上传签名url"])
+app.include_router(chat.router, prefix="/api/v1", tags=["法律问答"])
+app.include_router(oss.router, prefix="/api/v1", tags=["文件上传"])
+app.include_router(knowledge.router, prefix="/api/v1", tags=["知识库"])
+app.include_router(document.router, prefix="/api/v1", tags=["文档分析"])
 
 # 3.挂载前端静态资源（首页、聊天页、图片等）
 static_dir = os.path.join(os.path.dirname(__file__), "static")
