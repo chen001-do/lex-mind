@@ -40,6 +40,17 @@ connection = sqlite3.connect(CHECKPOINT_DB, check_same_thread=False)
 checkpointer = SqliteSaver(connection)
 checkpointer.setup()
 
+# 创建会话管理表
+connection.execute("""
+    CREATE TABLE IF NOT EXISTS sessions (
+        thread_id TEXT PRIMARY KEY,
+        title TEXT NOT NULL,
+        created_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),
+        updated_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+    )
+""")
+connection.commit()
+
 SYSTEM_PROMPT = """你是「法智 LexMind」，一位专业的中国法律AI助手。
 
 专业领域：
@@ -68,9 +79,57 @@ agent = create_agent(
 )
 
 
+def _is_new_thread(thread_id: str) -> bool:
+    """检查是否为新会话"""
+    row = connection.execute(
+        "SELECT 1 FROM sessions WHERE thread_id = ?", (thread_id,)
+    ).fetchone()
+    return row is None
+
+
+def _upsert_session(thread_id: str, title: str):
+    """创建或更新会话记录"""
+    connection.execute(
+        """INSERT INTO sessions (thread_id, title, created_at, updated_at)
+           VALUES (?, ?, datetime('now','localtime'), datetime('now','localtime'))
+           ON CONFLICT(thread_id) DO UPDATE SET
+           title = excluded.title,
+           updated_at = datetime('now','localtime')""",
+        (thread_id, title[:80])
+    )
+    connection.commit()
+
+
+def list_sessions() -> list[dict]:
+    """列出所有会话"""
+    rows = connection.execute(
+        "SELECT thread_id, title, created_at, updated_at FROM sessions ORDER BY updated_at DESC"
+    ).fetchall()
+    return [
+        {"thread_id": r[0], "title": r[1], "created_at": r[2], "updated_at": r[3]}
+        for r in rows
+    ]
+
+
+def delete_session(thread_id: str):
+    """删除会话及其消息"""
+    clear_legal_session(thread_id)
+    connection.execute("DELETE FROM sessions WHERE thread_id = ?", (thread_id,))
+    connection.commit()
+
+
 async def legal_chat(prompt: str, image: str, thread_id: str):
     """法律问答 - 流式对话"""
     logger.info(f"[法律咨询]: {prompt}, thread_id: {thread_id}")
+    if _is_new_thread(thread_id):
+        _upsert_session(thread_id, prompt)
+    else:
+        # 更新最后活跃时间
+        connection.execute(
+            "UPDATE sessions SET updated_at = datetime('now','localtime') WHERE thread_id = ?",
+            (thread_id,)
+        )
+        connection.commit()
     try:
         if not image or image.strip() == "":
             message = HumanMessage(content=prompt)

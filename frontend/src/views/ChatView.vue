@@ -68,8 +68,12 @@
 
 <script setup>
 import { ref, nextTick, onMounted, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import ChatBubble from '../components/ChatBubble.vue'
 import ChatInput from '../components/ChatInput.vue'
+
+const route = useRoute()
+const router = useRouter()
 
 const suggestedQuestions = [
   '合同违约金过高如何处理？',
@@ -105,35 +109,36 @@ function scrollToBottom() {
   })
 }
 
-// Fetch existing messages for the current thread
-async function fetchMessages() {
-  if (!threadId.value) return
+async function loadThread(tid) {
+  threadId.value = tid
+  messages.value = []
+  streamingContent.value = ''
   try {
-    const resp = await fetch(`/api/v1/chat/messages?thread_id=${threadId.value}`)
+    const resp = await fetch(`/api/v1/chat/messages?thread_id=${tid}`)
     if (resp.ok) {
       const data = await resp.json()
       if (data.messages && Array.isArray(data.messages)) {
-        messages.value = data.messages
+        messages.value = data.messages.map((m, i) => ({
+          id: tid + '_' + i,
+          role: m.role,
+          content: m.content,
+          time: '',
+        }))
       }
     }
   } catch {
-    // Thread may not exist yet, that's ok
+    // Thread may not exist yet
   }
+  scrollToBottom()
 }
 
 async function newSession() {
   if (loading.value) return
-  // Delete old thread messages on the backend
-  try {
-    await fetch(`/api/v1/chat/messages?thread_id=${threadId.value}`, { method: 'DELETE' })
-  } catch {
-    // Ignore errors
-  }
-  // Reset local state
   messages.value = []
   streamingContent.value = ''
   threadId.value = generateThreadId()
   inputMessage.value = ''
+  router.replace({ path: '/', query: { thread: threadId.value } })
   nextTick(() => {
     chatInputRef.value?.focus()
   })
@@ -145,7 +150,6 @@ async function sendMessage(text) {
   const userContent = text.trim()
   const now = formatTime()
 
-  // Add user message
   messages.value.push({
     id: 'u_' + Date.now(),
     role: 'user',
@@ -154,10 +158,8 @@ async function sendMessage(text) {
   })
   scrollToBottom()
 
-  // Clear input
   inputMessage.value = ''
 
-  // Start streaming
   loading.value = true
   streamingContent.value = ''
   streamingTime.value = now
@@ -179,40 +181,18 @@ async function sendMessage(text) {
 
     const reader = resp.body.getReader()
     const decoder = new TextDecoder()
-    let buffer = ''
 
     while (true) {
       const { done, value } = await reader.read()
       if (done) break
-
-      buffer += decoder.decode(value, { stream: true })
-      const lines = buffer.split('\n')
-      buffer = lines.pop() || ''
-
-      for (const line of lines) {
-        const trimmed = line.trim()
-        if (!trimmed || !trimmed.startsWith('data:')) continue
-
-        const jsonStr = trimmed.slice(5).trim()
-        if (jsonStr === '[DONE]') continue
-
-        try {
-          const chunk = JSON.parse(jsonStr)
-          if (chunk.content) {
-            streamingContent.value += chunk.content
-            scrollToBottom()
-          }
-        } catch {
-          // Skip malformed JSON chunks
-        }
-      }
+      streamingContent.value += decoder.decode(value, { stream: true })
+      scrollToBottom()
     }
   } catch (err) {
     console.error('Stream error:', err)
     streamingContent.value += '\n\n> *请求中断，请重试*'
   }
 
-  // Finalize: move streaming content to messages
   if (streamingContent.value) {
     messages.value.push({
       id: 'a_' + Date.now(),
@@ -238,9 +218,26 @@ function sendSuggested(q) {
   sendMessage(q)
 }
 
+// 监听路由变化来切换会话
+watch(() => route.query.thread, (newThread) => {
+  if (newThread && newThread !== threadId.value) {
+    loadThread(newThread)
+  } else if (!newThread && threadId.value) {
+    // 回到新对话
+    messages.value = []
+    streamingContent.value = ''
+    threadId.value = generateThreadId()
+  }
+}, { immediate: false })
+
 onMounted(() => {
-  threadId.value = generateThreadId()
-  fetchMessages()
+  const tid = route.query.thread
+  if (tid) {
+    loadThread(tid)
+  } else {
+    threadId.value = generateThreadId()
+    router.replace({ path: '/', query: { thread: threadId.value } })
+  }
 })
 </script>
 
