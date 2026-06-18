@@ -391,4 +391,56 @@ onMounted(() => {
   max-width: 820px;
   margin: 0 auto;
 }
+
+/* ---- Mobile ---- */
+@media (max-width: 768px) {
+  .chat-view__header {
+    padding: 12px 16px;
+  }
+  .chat-view__title {
+    font-size: 1rem;
+  }
+  .chat-view__new-btn {
+    padding: 6px 12px;
+    font-size: 0.8rem;
+    gap: 4px;
+  }
+  .chat-view__new-btn svg { width: 13px; height: 13px; }
+
+  .chat-view__body {
+    padding: 12px 8px;
+  }
+
+  .chat-view__welcome {
+    min-height: 55vh;
+    padding: 0 16px;
+  }
+  .welcome-icon { font-size: 3.5rem; }
+  .welcome-title { font-size: 1.4rem; }
+  .welcome-subtitle { font-size: 0.85rem; }
+  .welcome-chips { gap: 8px; }
+  .welcome-chip {
+    padding: 8px 14px;
+    font-size: 0.8rem;
+  }
+
+  .chat-view__messages {
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 380px) {
+  .chat-view__header {
+    padding: 10px 12px;
+  }
+  .chat-view__body {
+    padding: 8px 4px;
+  }
+  .welcome-icon { font-size: 2.8rem; }
+  .welcome-title { font-size: 1.2rem; }
+  .welcome-chip {
+    padding: 7px 12px;
+    font-size: 0.75rem;
+  }
+}
 </style>

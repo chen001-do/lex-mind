@@ -1,6 +1,6 @@
 <template>
   <aside class="sidebar">
-    <div class="sidebar-brand" @click="$router.push('/')">
+    <div class="sidebar-brand" @click="goHome">
       <span class="brand-icon">⚖️</span>
       <div>
         <span class="brand-name">法智</span>
@@ -8,20 +8,28 @@
       </div>
     </div>
 
+    <!-- Mobile close button -->
+    <button class="sidebar-close" @click="emitNavigate" aria-label="关闭菜单">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+        <line x1="18" y1="6" x2="6" y2="18"></line>
+        <line x1="6" y1="6" x2="18" y2="18"></line>
+      </svg>
+    </button>
+
     <nav class="sidebar-nav">
-      <router-link to="/" class="nav-item" :class="{ 'nav-item--active': $route.path === '/' && !$route.query.thread }">
+      <router-link to="/" class="nav-item" :class="{ 'nav-item--active': $route.path === '/' && !$route.query.thread }" @click.native="emitNavigate">
         <span class="nav-icon">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
         </span>
         <span class="nav-label">新对话</span>
       </router-link>
-      <router-link to="/knowledge" class="nav-item" active-class="nav-item--active">
+      <router-link to="/knowledge" class="nav-item" active-class="nav-item--active" @click.native="emitNavigate">
         <span class="nav-icon">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
         </span>
         <span class="nav-label">知识库</span>
       </router-link>
-      <router-link to="/document" class="nav-item" active-class="nav-item--active">
+      <router-link to="/document" class="nav-item" active-class="nav-item--active" @click.native="emitNavigate">
         <span class="nav-icon">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
         </span>
@@ -50,7 +58,7 @@
     </div>
 
     <div class="sidebar-footer">
-      <router-link to="/about" class="nav-item" active-class="nav-item--active">
+      <router-link to="/about" class="nav-item" active-class="nav-item--active" @click.native="emitNavigate">
         <span class="nav-icon">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
         </span>
@@ -67,8 +75,18 @@ import { useRoute, useRouter } from 'vue-router'
 const route = useRoute()
 const router = useRouter()
 const sessions = ref([])
+const emit = defineEmits(['navigate'])
 
 const activeThreadId = computed(() => route.query.thread || null)
+
+function emitNavigate() {
+  emit('navigate')
+}
+
+function goHome() {
+  router.push('/')
+  emitNavigate()
+}
 
 async function fetchSessions() {
   try {
@@ -235,4 +253,52 @@ watch(() => route.fullPath, () => {
 }
 .session-item:hover .session-del { display: flex; }
 .session-del:hover { background: rgba(212,132,122,0.3); color: #f2d0cc; }
+
+/* ---- Close button (mobile only) ---- */
+.sidebar-close {
+  display: none;
+  position: absolute;
+  top: 14px; right: 14px;
+  width: 34px; height: 34px;
+  border: none; border-radius: 8px;
+  background: rgba(255,255,255,0.08);
+  color: rgba(255,255,255,0.7);
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+}
+.sidebar-close:active { background: rgba(255,255,255,0.15); }
+
+/* ---- Mobile ---- */
+@media (max-width: 768px) {
+  .sidebar {
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    width: 280px;
+    max-width: 85vw;
+    z-index: 100;
+    transform: translateX(-100%);
+    transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: none;
+  }
+  .sidebar--mobile-open {
+    transform: translateX(0);
+    box-shadow: 8px 0 40px rgba(0,0,0,0.35);
+  }
+  .sidebar-close {
+    display: flex;
+  }
+  .sidebar-brand {
+    padding-top: 18px;
+    padding-bottom: 20px;
+  }
+}
+
+@media (max-width: 380px) {
+  .sidebar {
+    width: 100vw;
+    max-width: 100vw;
+  }
+}
 </style>

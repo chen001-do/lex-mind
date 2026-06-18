@@ -504,4 +504,66 @@ onMounted(() => {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+
+/* ---- Mobile ---- */
+@media (max-width: 768px) {
+  .knowledge-view {
+    padding: 16px;
+  }
+  .knowledge-view__header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .knowledge-view__title {
+    font-size: 1.05rem;
+  }
+  .knowledge-view__stats {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .stat-item {
+    font-size: 0.8rem;
+  }
+
+  .section {
+    margin-bottom: 24px;
+  }
+  .section__title {
+    font-size: 0.92rem;
+  }
+
+  .upload-zone {
+    padding: 24px 16px;
+  }
+
+  .doc-list {
+    gap: 6px;
+  }
+
+  .search-box {
+    flex-direction: column;
+  }
+  .search-box input {
+    width: 100%;
+  }
+}
+
+@media (max-width: 380px) {
+  .knowledge-view {
+    padding: 12px;
+  }
+  .knowledge-view__title {
+    font-size: 0.95rem;
+  }
+  .doc-card {
+    padding: 10px 12px;
+  }
+  .search-results {
+    gap: 8px;
+  }
+  .search-result-item {
+    padding: 10px 12px;
+  }
+}
 </style>

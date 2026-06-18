@@ -239,4 +239,46 @@ defineExpose({ focus: () => textareaRef.value?.focus() })
   margin-top: 8px;
   user-select: none;
 }
+
+/* ---- Mobile ---- */
+@media (max-width: 768px) {
+  .chat-input {
+    padding: 10px 12px 14px;
+  }
+  .chat-input__wrapper {
+    padding: 8px 8px 8px 14px;
+    border-radius: 14px;
+    gap: 8px;
+  }
+  .chat-input__textarea {
+    font-size: 0.88rem;
+    min-height: 22px;
+    max-height: 100px;
+  }
+  .chat-input__send-btn {
+    width: 38px; height: 38px;
+    border-radius: 10px;
+  }
+  .chat-input__disclaimer {
+    font-size: 0.68rem;
+    margin-top: 6px;
+  }
+}
+
+@media (max-width: 380px) {
+  .chat-input {
+    padding: 8px 8px 12px;
+  }
+  .chat-input__wrapper {
+    padding: 6px 6px 6px 10px;
+    border-radius: 12px;
+  }
+  .chat-input__textarea {
+    font-size: 0.82rem;
+  }
+  .chat-input__send-btn {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+  }
+}
 </style>

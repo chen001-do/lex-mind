@@ -255,4 +255,41 @@ const formattedTime = computed(() => {
 .chat-bubble--user .chat-bubble__time {
   text-align: right;
 }
+
+/* ---- Mobile ---- */
+@media (max-width: 768px) {
+  .chat-bubble {
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .chat-bubble__avatar {
+    width: 30px; height: 30px;
+    font-size: 1rem;
+    border-radius: 8px;
+  }
+  .chat-bubble__body {
+    max-width: 82%;
+  }
+  .chat-bubble__content {
+    padding: 12px 14px !important;
+    font-size: 0.88rem;
+    line-height: 1.7;
+  }
+  .chat-bubble__time {
+    font-size: 0.68rem;
+  }
+}
+
+@media (max-width: 380px) {
+  .chat-bubble__body {
+    max-width: 88%;
+  }
+  .chat-bubble__content {
+    padding: 10px 12px !important;
+    font-size: 0.85rem;
+  }
+  .chat-bubble__avatar {
+    width: 26px; height: 26px;
+  }
+}
 </style>

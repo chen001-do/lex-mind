@@ -284,10 +284,33 @@
 }
 
 /* ---- 响应式 ---- */
-@media (max-width: 640px) {
-  .title { font-size: 2.2rem; }
-  .cards { grid-template-columns: 1fr; gap: 1rem; }
+@media (max-width: 768px) {
   .lamp-glow { width: 340px; height: 260px; }
-  .about-container { padding: 2rem 1.25rem 3rem; }
+  .about-container {
+    padding: 2rem 1.25rem 3rem;
+    max-width: 100%;
+  }
+  .title { font-size: 2.2rem; }
+  .subtitle {
+    font-size: 0.92rem;
+    max-width: 320px;
+  }
+  .badge { font-size: 0.78rem; padding: 6px 16px; }
+  .cards { grid-template-columns: 1fr; gap: 1rem; }
+  .enter-btn {
+    padding: 10px 28px;
+    font-size: 0.88rem;
+  }
+}
+
+@media (max-width: 380px) {
+  .title { font-size: 1.8rem; }
+  .subtitle { font-size: 0.82rem; max-width: 280px; }
+  .badge { font-size: 0.72rem; padding: 4px 12px; }
+  .card {
+    padding: 18px 14px;
+  }
+  .card__title { font-size: 1rem; }
+  .card__desc { font-size: 0.72rem; }
 }
 </style>

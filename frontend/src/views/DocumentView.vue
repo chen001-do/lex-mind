@@ -532,4 +532,67 @@ function switchToHistory(item) {
   background: rgba(44, 82, 130, 0.04);
   border-radius: 0 6px 6px 0;
 }
+
+/* ---- Mobile ---- */
+@media (max-width: 768px) {
+  .document-view {
+    padding: 16px;
+  }
+  .document-view__header {
+    margin-bottom: 20px;
+  }
+  .document-view__title {
+    font-size: 1.05rem;
+  }
+
+  .document-view__body {
+    flex-direction: column;
+  }
+  .document-view__left {
+    width: 100%;
+    flex-shrink: 1;
+  }
+  .document-view__right {
+    width: 100%;
+  }
+
+  .left-section {
+    margin-bottom: 14px;
+  }
+
+  .upload-status {
+    font-size: 0.8rem;
+  }
+
+  .history-item {
+    font-size: 0.8rem;
+    padding: 8px 10px;
+  }
+
+  .analysis-panel {
+    padding: 16px;
+  }
+  .panel-title {
+    font-size: 0.92rem;
+  }
+  .panel_ask-input {
+    flex-direction: column;
+  }
+
+  .qa-result {
+    padding: 14px;
+  }
+}
+
+@media (max-width: 380px) {
+  .document-view {
+    padding: 12px;
+  }
+  .document-view__title {
+    font-size: 0.95rem;
+  }
+  .analysis-panel {
+    padding: 12px;
+  }
+}
 </style>
