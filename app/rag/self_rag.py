@@ -104,33 +104,55 @@ def rewrite_query(original_query: str, missing_info: str) -> str:
     return original_query
 
 
+# 存储最近一次查询增强的上下文（供外部使用）
+_last_search_context: str = ""
+
+
+def get_last_search_context() -> str:
+    return _last_search_context
+
+
 def multi_round_search(
     query: str,
     collections: list[str] | None = None,
     max_rounds: int = SELF_RAG_MAX_ROUNDS,
 ) -> list[LCDocument]:
     """
-    多轮检索编排：HyDE → 粗排 → Rerank → 评估 → 可能改写重试。
+    多轮检索编排：意图识别+实体提取 → HyDE → 粗排 → Rerank → 评估 → 可能改写重试。
     最多 max_rounds 轮。
     """
+    global _last_search_context
     from app.rag.retriever import search_knowledge_raw
 
     if collections is None:
         from app.core.config import CHROMA_COLLECTION_LAWS, CHROMA_COLLECTION_USER
         collections = [CHROMA_COLLECTION_LAWS, CHROMA_COLLECTION_USER]
 
+    # 用户输入处理：意图识别 + 实体提取
+    from app.nlp.query_enhancer import enhance_query
+    enhanced = enhance_query(query)
+    _last_search_context = enhanced.get("search_context", "")
+
+    # 使用增强后的查询词进行检索（实体+关键词+原始查询）
+    search_query = enhanced.get("enhanced", query)
+
     all_docs: list[LCDocument] = []
     seen_content: set[str] = set()
-    current_query = query
+    current_query = search_query
 
     for round_num in range(1, max_rounds + 1):
-        hyde_query = generate_hypothetical_answer(current_query) if round_num == 1 else current_query
+        hyde_context = enhanced.get("search_context", "")
+        hyde_query = (
+            generate_hypothetical_answer(current_query, context=hyde_context)
+            if round_num == 1
+            else current_query
+        )
 
         docs = search_knowledge_raw(hyde_query, collections, top_k=RETRIEVAL_FETCH_K)
 
         if not docs:
             if round_num == 1:
-                current_query = query
+                current_query = search_query
                 continue
             break
 

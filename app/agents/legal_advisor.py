@@ -26,7 +26,13 @@ web_search = TavilySearch(max_result=5, topic="general")
 def search_law_knowledge(query: str) -> str:
     """搜索法律知识库，获取相关法条原文和司法解释。输入自然语言问题，返回相关法律条文。"""
     docs = search_knowledge(query)
-    return format_knowledge_context(docs)
+    # 注入实体识别上下文
+    from app.rag.self_rag import get_last_search_context
+    ctx = get_last_search_context()
+    result = format_knowledge_context(docs)
+    if ctx:
+        result = f"[检索上下文]\n{ctx}\n\n{result}"
+    return result
 
 # 初始化模型
 model = init_chat_model(
