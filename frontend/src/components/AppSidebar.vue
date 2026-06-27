@@ -1,7 +1,13 @@
 <template>
   <aside class="sidebar">
     <div class="sidebar-brand" @click="goHome">
-      <span class="brand-icon">⚖️</span>
+      <span class="brand-icon">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"></circle>
+        <line x1="12" y1="8" x2="12" y2="16"></line>
+        <line x1="8" y1="12" x2="16" y2="12"></line>
+      </svg>
+    </span>
       <div>
         <span class="brand-name">法智</span>
         <span class="brand-sub">LexMind</span>
@@ -131,7 +137,7 @@ watch(() => route.fullPath, () => {
 .sidebar {
   width: 260px;
   height: 100vh;
-  background: linear-gradient(180deg, #0f2440 0%, #1a365d 100%);
+  background: linear-gradient(180deg, #0F172A 0%, #1E3A8A 100%);
   color: #fff;
   display: flex;
   flex-direction: column;

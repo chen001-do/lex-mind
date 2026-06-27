@@ -72,7 +72,7 @@ watch(() => route.fullPath, () => {
 .mobile-bar {
   display: none;
   height: 52px;
-  background: var(--primary-dark, #0f2440);
+  background: var(--primary-dark, #0F172A);
   color: #fff;
   align-items: center;
   padding: 0 12px;

@@ -1,19 +1,25 @@
 :root {
-  --primary: #1a365d;
-  --primary-light: #2c5282;
-  --primary-dark: #0f2440;
-  --accent: #c8902e;
-  --accent-light: #e4b84b;
-  --bg: #f7f8fa;
-  --bg-card: #ffffff;
-  --text: #1a202c;
-  --text-secondary: #4a5568;
-  --text-muted: #a0aec0;
-  --border: #e2e8f0;
-  --danger: #8b1a1a;
-  --success: #276749;
-  --sidebar-width: 240px;
-  --font-sans: 'Inter', 'Noto Sans SC', -apple-system, sans-serif;
+  /* Design System: Trust & Authority — Legal Services */
+  --primary: #1E3A8A;
+  --primary-light: #1E40AF;
+  --primary-dark: #0F172A;
+  --accent: #B45309;
+  --accent-light: #D97706;
+  --bg: #F8FAFC;
+  --bg-card: #FFFFFF;
+  --text: #0F172A;
+  --text-secondary: #475569;
+  --text-muted: #94A3B8;
+  --border: #E2E8F0;
+  --border-light: #F1F5F9;
+  --danger: #B91C1C;
+  --success: #15803D;
+  --sidebar-width: 260px;
+  --font-sans: 'Lato', 'Noto Sans SC', -apple-system, sans-serif;
+  --font-heading: 'EB Garamond', 'Noto Serif SC', Georgia, serif;
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.06);
+  --shadow-lg: 0 8px 24px rgba(15, 23, 42, 0.08);
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -24,11 +30,17 @@ body {
   color: var(--text);
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
+  font-size: 16px;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-heading);
+  letter-spacing: 0.02em;
 }
 
 a { color: var(--primary-light); text-decoration: none; }
 
 ::-webkit-scrollbar { width: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: #cbd5e0; border-radius: 3px; }
-::-webkit-scrollbar-thumb:hover { background: #a0aec0; }
+::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #94A3B8; }

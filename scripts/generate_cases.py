@@ -176,16 +176,21 @@ def generate_variants(seed: dict, count: int = 8) -> list[dict]:
 
 
 def main():
+    force = len(sys.argv) > 1 and sys.argv[1] in ("--yes", "-y", "--force")
+
     print(f"初始化案例数据库...")
     init_db()
     initial_count = get_case_count()
     print(f"当前案例数: {initial_count}")
 
     if initial_count > 0:
-        resp = input("数据库已有数据，是否清空并重新生成？(y/N): ")
-        if resp.lower() != 'y':
-            print("已取消。")
-            return
+        if force:
+            print("--yes: 自动确认清空")
+        else:
+            resp = input("数据库已有数据，是否清空并重新生成？(y/N): ")
+            if resp.lower() != 'y':
+                print("已取消。")
+                return
         import sqlite3
         from app.core.config import LEGAL_CASES_DB
         conn = sqlite3.connect(LEGAL_CASES_DB)
