@@ -1,4 +1,5 @@
 import os
+import json
 from pathlib import Path
 import sqlite3
 from dotenv import load_dotenv
@@ -12,10 +13,22 @@ from app.core.config import (
     DASHSCOPE_API_KEY, DASHSCOPE_BASE_URL, LLM_MODEL,
     CHECKPOINT_DB,
 )
-from app.rag.retriever import search_knowledge, format_knowledge_context
+from app.rag.retriever import search_knowledge, format_knowledge_context, search_knowledge_raw
 from app.common.logger import logger
 from app.tools.case_search import search_legal_cases
 load_dotenv()
+
+INTENT_NAMES = {
+    "statute_lookup": "法条查询",
+    "case_search": "案例检索",
+    "legal_consult": "法律咨询",
+    "document_draft": "文书辅助",
+    "general": "通用咨询",
+}
+
+def _sse_event(event: str, data: str) -> str:
+    """格式化 SSE 事件"""
+    return f"event: {event}\ndata: {data}\n\n"
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 
@@ -136,17 +149,74 @@ def delete_session(thread_id: str):
 
 
 async def legal_chat(prompt: str, image: str, thread_id: str):
-    """法律问答 - 流式对话"""
+    """法律问答 - 流式对话，包含检索过程实时推送"""
     logger.info(f"[法律咨询]: {prompt}, thread_id: {thread_id}")
     if _is_new_thread(thread_id):
         _upsert_session(thread_id, prompt)
     else:
-        # 更新最后活跃时间
         connection.execute(
             "UPDATE sessions SET updated_at = datetime('now','localtime') WHERE thread_id = ?",
             (thread_id,)
         )
         connection.commit()
+
+    # ── 阶段 1：意图识别 ──
+    from app.nlp.intent import recognize_intent
+    intent_result = recognize_intent(prompt)
+    intent_name = INTENT_NAMES.get(intent_result.get("intent", ""), "法律咨询")
+    yield _sse_event("status", json.dumps({
+        "phase": "intent",
+        "message": f"识别意图: {intent_name}",
+        "confidence": intent_result.get("confidence", 0),
+        "sub_category": intent_result.get("sub_category", ""),
+    }, ensure_ascii=False))
+
+    # ── 阶段 2：实体提取 ──
+    from app.nlp.entity import extract_entities
+    entities = extract_entities(prompt)
+    if entities.get("case_type") or entities.get("law_names"):
+        detail_parts = []
+        if entities.get("case_type"):
+            detail_parts.append(f"案由: {entities['case_type']}")
+        if entities.get("law_names"):
+            detail_parts.append(f"涉及: {', '.join(entities['law_names'])}")
+        if entities.get("statute_refs"):
+            detail_parts.append(f"法条: {', '.join(entities['statute_refs'])}")
+        yield _sse_event("status", json.dumps({
+            "phase": "entities",
+            "message": "提取法律实体",
+            "detail": " | ".join(detail_parts),
+            "keywords": entities.get("keywords", []),
+        }, ensure_ascii=False))
+
+    # ── 阶段 3：初始知识库检索 ──
+    yield _sse_event("status", json.dumps({"phase": "searching", "message": "检索知识库中..."}, ensure_ascii=False))
+
+    try:
+        # 执行检索（触发 HyDE+Rerank+Self-RAG 管线）
+        docs = search_knowledge(prompt)
+
+        if docs:
+            sources = []
+            for d in docs:
+                source_name = (d.metadata.get("source", "") or "").replace("\\", "/").split("/")[-1]
+                sources.append({
+                    "source": source_name[:80],
+                    "statute": d.metadata.get("statute_ref", "")[:60],
+                    "snippet": d.page_content[:200].replace("\n", " "),
+                })
+            yield _sse_event("sources", json.dumps(sources, ensure_ascii=False))
+            yield _sse_event("status", json.dumps({
+                "phase": "found",
+                "message": f"找到 {len(docs)} 条相关法条，正在生成回答..."
+            }, ensure_ascii=False))
+        else:
+            yield _sse_event("status", json.dumps({"phase": "notfound", "message": "知识库中未找到直接匹配，尝试联网搜索..."}, ensure_ascii=False))
+    except Exception as e:
+        logger.warning(f"Pre-retrieval error: {e}")
+        yield _sse_event("status", json.dumps({"phase": "error", "message": f"检索异常: {e}"}, ensure_ascii=False))
+
+    # ── 阶段 4：Agent 流式回答 ──
     try:
         if not image or image.strip() == "":
             message = HumanMessage(content=prompt)
@@ -162,11 +232,13 @@ async def legal_chat(prompt: str, image: str, thread_id: str):
             stream_mode="messages"
         ):
             if isinstance(chunk, AIMessageChunk) and chunk.content:
-                yield chunk.content
+                yield _sse_event("content", json.dumps({"text": chunk.content}, ensure_ascii=False))
 
     except Exception as e:
         logger.error(f"\n[错误]: {str(e)}")
-        yield "抱歉，系统出现了一些问题，请稍后重试。"
+        yield _sse_event("error", json.dumps({"message": "抱歉，系统出现了一些问题，请稍后重试。"}, ensure_ascii=False))
+
+    yield _sse_event("done", "{}")
 
 
 def clear_legal_session(thread_id: str):
