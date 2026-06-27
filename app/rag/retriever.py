@@ -4,14 +4,14 @@ from app.core.config import RETRIEVAL_TOP_K, CHROMA_COLLECTION_LAWS, CHROMA_COLL
 from app.rag.vectorstore import get_collection
 
 
-def search_knowledge(
+def search_knowledge_raw(
     query: str,
     collections: list[str] | None = None,
     top_k: int = RETRIEVAL_TOP_K,
 ) -> list[LCDocument]:
     """
-    在指定collection中检索相关法律知识。
-    返回按相关度排序的Document列表。
+    原始向量相似度检索（不经 HyDE/Rerank/Self-RAG）。
+    用于 Self-RAG 内部环节调用。
     """
     if collections is None:
         collections = [CHROMA_COLLECTION_LAWS, CHROMA_COLLECTION_USER]
@@ -26,9 +26,22 @@ def search_knowledge(
             doc.metadata["collection"] = col_name
         all_docs.extend(docs)
 
-    # 按相关度排序（相似度高的在前）
     all_docs.sort(key=lambda d: d.metadata.get("score", 0), reverse=True)
     return all_docs[:top_k]
+
+
+def search_knowledge(
+    query: str,
+    collections: list[str] | None = None,
+    top_k: int = RETRIEVAL_TOP_K,
+) -> list[LCDocument]:
+    """
+    进阶检索管线：HyDE → 粗排 → Rerank → Self-RAG 多轮。
+    保留 top_k 参数兼容旧调用方。
+    """
+    from app.rag.self_rag import multi_round_search
+    docs = multi_round_search(query, collections)
+    return docs[:top_k]
 
 
 def format_knowledge_context(docs: list[LCDocument]) -> str:
